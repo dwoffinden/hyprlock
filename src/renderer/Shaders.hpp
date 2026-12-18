@@ -180,6 +180,7 @@ uniform sampler2D    tex;
 
 uniform float        radius;
 uniform vec2         halfpixel;
+uniform vec2         maxUV;
 uniform int          passes;
 uniform float        vibrancy;
 uniform float        vibrancy_darkness;
@@ -285,11 +286,11 @@ vec3 hsl2rgb(vec3 col) {
 void main() {
     vec2 uv = v_texcoord * 2.0;
 
-    vec4 sum = texture2D(tex, uv) * 4.0;
-    sum += texture2D(tex, uv - halfpixel.xy * radius);
-    sum += texture2D(tex, uv + halfpixel.xy * radius);
-    sum += texture2D(tex, uv + vec2(halfpixel.x, -halfpixel.y) * radius);
-    sum += texture2D(tex, uv - vec2(halfpixel.x, -halfpixel.y) * radius);
+    vec4 sum = texture2D(tex, min(uv, maxUV)) * 4.0;
+    sum += texture2D(tex, min(uv - halfpixel.xy * radius, maxUV));
+    sum += texture2D(tex, min(uv + halfpixel.xy * radius, maxUV));
+    sum += texture2D(tex, min(uv + vec2(halfpixel.x, -halfpixel.y) * radius, maxUV));
+    sum += texture2D(tex, min(uv - vec2(halfpixel.x, -halfpixel.y) * radius, maxUV));
 
     vec4 color = sum / 8.0;
 
@@ -324,19 +325,20 @@ uniform sampler2D tex;
 
 uniform float radius;
 uniform vec2 halfpixel;
+uniform vec2 maxUV;
 
 void main() {
     vec2 uv = v_texcoord / 2.0;
 
-    vec4 sum = texture2D(tex, uv + vec2(-halfpixel.x * 2.0, 0.0) * radius);
+    vec4 sum = texture2D(tex, min(uv + vec2(-halfpixel.x * 2.0, 0.0) * radius, maxUV));
 
-    sum += texture2D(tex, uv + vec2(-halfpixel.x, halfpixel.y) * radius) * 2.0;
-    sum += texture2D(tex, uv + vec2(0.0, halfpixel.y * 2.0) * radius);
-    sum += texture2D(tex, uv + vec2(halfpixel.x, halfpixel.y) * radius) * 2.0;
-    sum += texture2D(tex, uv + vec2(halfpixel.x * 2.0, 0.0) * radius);
-    sum += texture2D(tex, uv + vec2(halfpixel.x, -halfpixel.y) * radius) * 2.0;
-    sum += texture2D(tex, uv + vec2(0.0, -halfpixel.y * 2.0) * radius);
-    sum += texture2D(tex, uv + vec2(-halfpixel.x, -halfpixel.y) * radius) * 2.0;
+    sum += texture2D(tex, min(uv + vec2(-halfpixel.x, halfpixel.y) * radius, maxUV)) * 2.0;
+    sum += texture2D(tex, min(uv + vec2(0.0, halfpixel.y * 2.0) * radius, maxUV));
+    sum += texture2D(tex, min(uv + vec2(halfpixel.x, halfpixel.y) * radius, maxUV)) * 2.0;
+    sum += texture2D(tex, min(uv + vec2(halfpixel.x * 2.0, 0.0) * radius, maxUV));
+    sum += texture2D(tex, min(uv + vec2(halfpixel.x, -halfpixel.y) * radius, maxUV)) * 2.0;
+    sum += texture2D(tex, min(uv + vec2(0.0, -halfpixel.y * 2.0) * radius, maxUV));
+    sum += texture2D(tex, min(uv + vec2(-halfpixel.x, -halfpixel.y) * radius, maxUV)) * 2.0;
 
     gl_FragColor = sum / 12.0;
 }

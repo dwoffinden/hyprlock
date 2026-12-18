@@ -139,6 +139,7 @@ CRenderer::CRenderer() {
     blurShader1.texAttrib         = glGetAttribLocation(prog, "texcoord");
     blurShader1.radius            = glGetUniformLocation(prog, "radius");
     blurShader1.halfpixel         = glGetUniformLocation(prog, "halfpixel");
+    blurShader1.maxUV             = glGetUniformLocation(prog, "maxUV");
     blurShader1.passes            = glGetUniformLocation(prog, "passes");
     blurShader1.vibrancy          = glGetUniformLocation(prog, "vibrancy");
     blurShader1.vibrancy_darkness = glGetUniformLocation(prog, "vibrancy_darkness");
@@ -152,6 +153,7 @@ CRenderer::CRenderer() {
     blurShader2.texAttrib = glGetAttribLocation(prog, "texcoord");
     blurShader2.radius    = glGetUniformLocation(prog, "radius");
     blurShader2.halfpixel = glGetUniformLocation(prog, "halfpixel");
+    blurShader2.maxUV     = glGetUniformLocation(prog, "maxUV");
 
     prog                         = createProgram(TEXVERTSRC, FRAGBLURPREPARE);
     blurPrepareShader.program    = prog;
@@ -478,8 +480,11 @@ void CRenderer::blurFB(const CFramebuffer& outfb, SBlurParams params) {
         currentRenderToFB = &mirrors[1];
     }
 
+    const float HALFTEXELX = 0.5f / static_cast<float>(outfb.m_vSize.x);
+    const float HALFTEXELY = 0.5f / static_cast<float>(outfb.m_vSize.y);
+
     // declare the draw func
-    auto drawPass = [&](CShader* pShader) {
+    auto drawPass = [&](CShader* pShader, float scale) {
         if (currentRenderToFB == &mirrors[0])
             mirrors[1].bind();
         else
@@ -496,6 +501,7 @@ void CRenderer::blurFB(const CFramebuffer& outfb, SBlurParams params) {
         // prep two shaders
         glUniformMatrix3fv(pShader->proj, 1, GL_TRUE, glMatrix.getMatrix().data());
         glUniform1f(pShader->radius, params.size);
+        glUniform2f(pShader->maxUV, std::max(scale - HALFTEXELX, HALFTEXELX), std::max(scale - HALFTEXELY, HALFTEXELY));
         if (pShader == &blurShader1) {
             glUniform2f(blurShader1.halfpixel, 0.5f / (outfb.m_vSize.x / 2.f), 0.5f / (outfb.m_vSize.y / 2.f));
             glUniform1i(blurShader1.passes, params.passes);
@@ -527,12 +533,15 @@ void CRenderer::blurFB(const CFramebuffer& outfb, SBlurParams params) {
     mirrors[0].bind();
     glBindTexture(mirrors[1].m_cTex.m_iTarget, mirrors[1].m_cTex.m_iTexID);
 
+    float scale = 1.0f;
     for (int i = 1; i <= params.passes; ++i) {
-        drawPass(&blurShader1); // down
+        drawPass(&blurShader1, scale); // down
+        scale *= 0.5f;
     }
 
     for (int i = params.passes - 1; i >= 0; --i) {
-        drawPass(&blurShader2); // up
+        drawPass(&blurShader2, scale); // up
+        scale *= 2.0f;
     }
 
     // finalize the image

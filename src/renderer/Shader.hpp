@@ -33,6 +33,7 @@ class CShader {
     GLint   thick = -1;
 
     GLint   halfpixel = -1;
+    GLint   maxUV     = -1;
 
     GLint   range         = -1;
     GLint   shadowPower   = -1;
